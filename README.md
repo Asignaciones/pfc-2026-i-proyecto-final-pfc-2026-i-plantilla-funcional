@@ -1,3 +1,4 @@
+[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/XgbWPkKq)
 # Proyecto Final — Asignación Óptima de Aulas
 ## Fundamentos de Programación Funcional y Concurrente
 
@@ -11,9 +12,10 @@
 
 | Nombre completo | Código | Correo institucional |
 |-----------------|--------|----------------------|
-| [Estudiante 1]  |        |                      |
-| [Estudiante 2]  |        |                      |
-| [Estudiante 3]  |        |                      |
+| [Oliver De Jesus Arboleda Baez]  | [202459684] | [oliver.arboleda@correounivalle.edu.co] |
+| [Estudiante 2]  | [código] | [correo@universitario.edu] |
+| [Estudiante 2]  | [código] | [correo@universitario.edu] |
+| [Estudiante 2]  | [código] | [correo@universitario.edu] |
 
 **Obligatorio:** editar esta tabla con los datos reales de todos los integrantes.
 Si un integrante no aparece aquí, su nota individual será 0.0.
