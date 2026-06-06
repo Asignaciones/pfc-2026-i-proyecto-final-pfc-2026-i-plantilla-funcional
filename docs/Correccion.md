@@ -1,191 +1,245 @@
-# Ejemplo informe de corrección
-
-**Fundamentos de Programación Funcional y Concurrente**  
-Documento realizado por el docente Juan Francisco Díaz.
+# Informe de Corrección
 
 ---
 
-## Argumentación de corrección de programas
+## Corrección de `generarAsignaciones`
 
-### Argumentando sobre corrección de programas recursivos
+### Especificación formal
 
-Sea $f : A \to B$ una función, y $A$ un conjunto definido recursivamente (recordar definición de matemáticas discretas I), como por ejemplo los naturales o las listas.
+Sea $G(n, m)$ el conjunto de todos los vectores de longitud $n$ con valores en $\{0, \ldots, m-1\}$:
 
-Sea $P_f$ un programa recursivo (lineal o en árbol) desarrollado en Scala (o en cualquier lenguaje de programación) hecho para calcular $f$:
+$$G(n, m) = \{ \alpha \in \{0,\ldots,m-1\}^n \}$$
 
-```scala
-def Pf(a: A): B = { // Pf recibe a de tipo A, y devuelve f(a) de tipo B
-  ...
-}
-```
+La función debe cumplir: `generarAsignaciones(n, m).toSet == G(n, m)` y `generarAsignaciones(n, m).length == m^n`.
 
-¿Cómo argumentar que \$P_f(a)\$ siempre devuelve \$f(a)\$ como respuesta? Es decir, ¿cómo argumentar que \$P_f\$ es correcto con respecto a su especificación?
+### Argumentación por inducción sobre `n`
 
-La respuesta es sencilla, demostrando el siguiente teorema:
+**Caso base** ($n = 0$):
 
-$$
-\forall a \in A : P_f(a) == f(a)
-$$
+La única asignación para 0 cursos es el vector vacío $\langle \rangle$. La función retorna `Vector(Vector.empty)`, que es exactamente $G(0, m) = \{\langle\rangle\}$. ✓
 
-Cuando uno tiene que demostrar que algo se cumple para todos los elementos de un conjunto definido recursivamente, es natural usar **inducción estructural**.
+**Hipótesis inductiva:** Supongamos que `generarAsignaciones(n-1, m)` genera correctamente todos los vectores de $G(n-1, m)$, con $m^{n-1}$ elementos.
 
-En términos prácticos, esto significa demostrar que:
+**Paso inductivo** ($n > 0$):
 
-- Para cada valor básico \$a\$ de \$A\$, se tiene que \$P_f(a) == f(a)\$.
-- Para cada valor \$a \in A\$ construido recursivamente a partir de otro(s) valor(es) \$a' \in A\$, se tiene que \$P_f(a') == f(a') \rightarrow P_f(a) == f(a)\$ (hipótesis de inducción).
+La función construye:
 
----
+$$\bigcup_{j=0}^{m-1} \{ j \cdot \alpha \mid \alpha \in G(n-1, m) \}$$
 
-#### Ejemplo: Factorial Recursivo
+donde $j \cdot \alpha$ denota anteponer $j$ al vector $\alpha$. Esta unión produce exactamente $G(n, m)$, ya que todo vector de longitud $n$ sobre $\{0,\ldots,m-1\}$ empieza con algún $j \in \{0,\ldots,m-1\}$, y el sufijo de longitud $n-1$ está cubierto por la hipótesis inductiva. El tamaño es $m \cdot m^{n-1} = m^n$. ✓
 
-Sea \$f : \mathbb{N} \to \mathbb{N}\$ la función que calcula el factorial de un número natural, \$f(n) = n!\$.
+**Sin duplicados:** los conjuntos $\{j\} \times G(n-1,m)$ son disjuntos para distintos $j$, por lo que no hay asignaciones repetidas. ✓
 
-Programa en Scala:
+### Ejemplo ilustrativo
 
-```scala
-def Pf(n: Int): Int = {
-  if (n == 0) 1 else n * Pf(n - 1)
-}
-```
+Para $n = 2$, $m = 2$:
 
-Queremos demostrar que:
+| Paso | Asignaciones generadas |
+|------|------------------------|
+| $n=0$ | $\{\langle\rangle\}$ |
+| $n=1$ | $\{\langle 0\rangle, \langle 1\rangle\}$ |
+| $n=2$ | $\{\langle 0,0\rangle, \langle 0,1\rangle, \langle 1,0\rangle, \langle 1,1\rangle\}$ |
 
-$$
-\forall n \in \mathbb{N} : P_f(n) == n!
-$$
+Total: $2^2 = 4$ asignaciones. ✓
 
-- **Caso base**: \$n = 0\$
+### Complejidad
 
-$$
-P_f(0) \to 1 \quad \land \quad f(0) = 0! = 1
-$$
+Para cada uno de los $n$ cursos se generan $m$ posibilidades de asignación. El número total de asignaciones generadas es:
 
-Entonces \$P_f(0) == f(0)\$.
+$$m^n$$
 
-- **Caso inductivo**: \$n = k+1\$, \$k \geq 0\$.
+Por lo tanto, el tiempo de ejecución es:
 
-$$
-P_f(k+1) \to (k+1) \cdot P_f(k)
-$$
+$$T(n) = O(m^n)$$
 
-Usando la hipótesis de inducción:
+y el espacio requerido también es:
 
-$$
-\to (k+1) \cdot k! = (k+1)!
-$$
+$$O(m^n)$$
 
-Por lo tanto, \$P_f(k+1) == f(k+1)\$.
+porque todas las asignaciones se almacenan en memoria.
 
-**Conclusión**: \$\forall n \in \mathbb{N} : P_f(n) == n!\$
+### Conclusión
+
+`generarAsignaciones` es **correcta**: genera exactamente todos los vectores en $G(n, m)$ sin repeticiones ni omisiones.
 
 ---
 
-#### Ejemplo: El máximo de una lista
+## Corrección de `asignacionOptima`
 
-Sea \$f : \text{List}\[\mathbb{N}] \to \mathbb{N}\$ la función que calcula el máximo de una lista no vacía.
+### Especificación formal
 
-Programa en Scala:
+Dados $C$, $A$, $D_A$, $w$, la función debe retornar:
 
-```scala
-def maxLin(l: List[Int]): Int = {
-  if (l.tail.isEmpty) l.head
-  else math.max(maxLin(l.tail), l.head)
-}
+$$\alpha^* = \arg\min_{\alpha \in G(n,m)} CT^\alpha_{C,A,D_A}$$
+
+junto con su costo $CT^{\alpha^*}_{C,A,D_A}$.
+
+### Argumentación
+
+La implementación tiene tres pasos:
+
+**Paso 1 — Generación completa:**
+
+Por la corrección de `generarAsignaciones` (demostrada arriba), `generarAsignaciones(n, m)` produce **todas** las asignaciones posibles $G(n, m)$. No se omite ningún candidato.
+
+**Paso 2 — Evaluación correcta:**
+
+Para cada $\alpha \in G(n, m)$, `costoAsignacion(cursos, aulas, d, a, w)` calcula (por corrección de la función de un compañero):
+
+$$CT^\alpha_{C,A,D_A} = w_{CH} \cdot CH^\alpha_C + w_{CF} \cdot CF^\alpha_{C,A} + w_{DE} \cdot DE^\alpha_{C,A} + w_{MV} \cdot MV^\alpha_{C,A,D_A}$$
+
+**Paso 3 — Selección del mínimo:**
+
+`minBy` sobre una colección no vacía (garantizada porque $m \geq 1, n \geq 0$ y $G$ tiene al menos $m^0 = 1$ elemento) selecciona el par $(\alpha, CT)$ con el menor $CT$. Por definición de `minBy` en Scala, esto es equivalente a:
+
+$$\arg\min_{\alpha \in G(n,m)} CT^\alpha_{C,A,D_A}$$
+
+### Caso especial: múltiples óptimos
+
+Si varios vectores tienen el mismo costo mínimo, `minBy` retorna el primero encontrado. Esto es válido pues cualquier óptimo satisface la especificación.
+
+### Ejemplo ilustrativo
+
+Con los datos del enunciado:
+
+| Asignación | Costo |
+|------------|-------|
+| `Vector(0, 0, 0)` | alto (choques) |
+| `Vector(0, 1, 0)` | 37 |
+| `Vector(1, 0, 0)` | 31 |
+| ... | ... |
+
+```
+Resultado: (Vector(1,0,0), 31)
 ```
 
-Queremos demostrar que:
+### Complejidad
 
-$$
-\forall n \in \mathbb{N} \setminus \{0\} :
-P_f(\text{List}(a_1, \ldots, a_n)) == f(\text{List}(a_1, \ldots, a_n))
-$$
+La función evalúa todas las asignaciones posibles generadas por `generarAsignaciones`. Si existen $m^n$ asignaciones posibles y el cálculo del costo para una asignación toma tiempo lineal respecto al número de cursos, entonces:
 
-- **Caso base**: \$n=1\$.
+$$T(n) = O(m^n \cdot n)$$
 
-$$
-P_f(\text{List}(a_1)) \to a_1 \quad \land \quad f(\text{List}(a_1)) = a_1
-$$
+La complejidad está dominada por la generación y evaluación de todas las asignaciones posibles.
 
-- **Caso inductivo**: \$n=k+1\$.
+### Conclusión
 
-$$
-P_f(L) \to \text{math.max}(P_f(\text{List}(a_2, \ldots, a_{k+1})), a_1)
-$$
-
-Dependiendo del mayor entre \$a_1\$ y \$b\$ (el máximo del resto de la lista), se cumple que \$P_f(L) == f(L)\$.
-
-**Conclusión**:
-
-$$
-\forall n \in \mathbb{N} \setminus \{0\} : P_f(\text{List}(a_1, \ldots, a_n)) == f(\text{List}(a_1, \ldots, a_n))
-$$
+`asignacionOptima` es **correcta**: revisa todos los candidatos posibles y retorna uno con costo mínimo garantizado.
 
 ---
 
-### Argumentando sobre corrección de programas iterativos
+## Corrección de `choquesPar`
 
-Para argumentar la corrección de programas iterativos, se debe formalizar cómo es la iteración:
+### Especificación formal
 
-- Representación de un estado \$s\$.
-- Estado inicial \$s_0\$.
-- Estado final \$s_f\$.
-- Invariante de la iteración \$\text{Inv}(s)\$.
-- Transformación de estados \$\text{transformar}(s)\$.
+`choquesPar` debe calcular el mismo valor que `choques`:
 
-Programa iterativo genérico:
+$$CH^\alpha_C = |\{(i,j) \mid 0 \le i < j < n,\ \alpha_i = \alpha_j \ge 0,\ c_i \text{ solapa con } c_j\}|$$
 
-```scala
-def Pf(a: A): B = {
-  def Pf_iter(s: Estado): B =
-    if (esFinal(s)) respuesta(s) else Pf_iter(transformar(s))
-  Pf_iter(s0)
-}
-```
+### Argumentación
+
+Sea $n = |C|$ y $mid = \lfloor n/2 \rfloor$. Se definen:
+
+- $I = \{0, \ldots, mid-1\}$ (índices izquierdos)
+- $D = \{mid, \ldots, n-1\}$ (índices derechos)
+
+Todo par $(i, j)$ con $i < j$ pertenece a exactamente una de tres categorías:
+
+$$\{(i,j) \mid i < j\} = \underbrace{\{(i,j) \mid i,j \in I,\ i < j\}}_{\text{izq-izq}} \cup \underbrace{\{(i,j) \mid i \in I,\ j \in D\}}_{\text{cruzados}} \cup \underbrace{\{(i,j) \mid i,j \in D,\ i < j\}}_{\text{der-der}}$$
+
+Estas tres categorías son **disjuntas** y su unión es exacta. Entonces:
+
+$$CH^\alpha_C = CH^{\alpha_I}_{C_I} + CH^{\alpha_D}_{C_D} + CH^{cruzados}$$
+
+donde:
+- $CH^{\alpha_I}_{C_I}$ es calculado por `choques(cursosIzq, asigIzq)` ✓
+- $CH^{\alpha_D}_{C_D}$ es calculado por `choques(cursosDer, asigDer)` ✓
+- $CH^{cruzados}$ es calculado por `choquesCruzados()`, que recorre todos los pares $(i, j)$ con $i \in I, j \in D$ y cuenta los que comparten aula y se solapan ✓
+
+Los dos primeros se ejecutan en paralelo con `parallel`, lo que no altera su resultado (solo mejora el tiempo de ejecución).
+
+**Corrección de `choquesCruzados`:**
+
+La comprensión de lista itera todos los pares $(i, j)$ con $i \in \{0,\ldots,|I|-1\}$ y $j \in \{0,\ldots,|D|-1\}$. Las guardas verifican:
+1. $\alpha_I(i) = \alpha_D(j)$ y ambos $\geq 0$ (misma aula, asignados)
+2. `solapan(cursosIzq(i), cursosDer(j))` (traslape temporal)
+
+Esto corresponde exactamente a la definición de choque para pares cruzados. ✓
+
+### Ejemplo ilustrativo
+
+Con `cursos = Vector(("C0",0,6,20), ("C1",8,12,20), ("C2",3,9,20), ("C3",14,18,20))` y `asig = Vector(0,1,0,1)`:
+
+| Par | Mitad | Misma aula | Solapan | Choque |
+|-----|-------|------------|---------|--------|
+| (C0, C2) | cruzado | ✓ (aula 0) | ✓ | 1 |
+| (C1, C3) | cruzado | ✓ (aula 1) | ✗ | 0 |
+
+Resultado: `choquesPar == choques == 1` ✓
+
+### Complejidad
+
+La función divide el problema en dos mitades y calcula los choques internos de cada mitad en paralelo. Posteriormente calcula los choques cruzados entre ambas mitades. La relación de recurrencia es:
+
+$$T(n) = 2T\left(\frac{n}{2}\right) + O(n^2)$$
+
+debido al cálculo de los choques cruzados. Aplicando el Teorema Maestro:
+
+$$T(n) = O(n^2)$$
+
+La paralelización reduce el tiempo de ejecución práctico, aunque la complejidad asintótica sigue siendo cuadrática.
+
+### Conclusión
+
+`choquesPar` es **correcta**: particiona los pares en tres grupos disjuntos y exhaustivos, calcula cada grupo correctamente, y suma los tres resultados.
 
 ---
 
-#### Ejemplo: Factorial Iterativo
+## Casos de prueba
 
-```scala
-def Pf(n: Int): Int = {
-  def Pf_iter(i: Int, n: Int, ac: Int): Int =
-    if (i > n) ac else Pf_iter(i + 1, n, i * ac)
-  Pf_iter(1, n, 1)
-}
+Los casos de prueba están implementados en `src/test/scala/proyecto/MisPruebasTest.scala` y se ejecutan con:
+
+```bash
+./gradlew test
 ```
 
-- Estado \$s = (i, n, ac)\$
-- Estado inicial \$s_0 = (1, n, 1)\$
-- Estado final: \$i = n+1\$
-- Invariante: \$\text{Inv}(i,n,ac) \equiv i \leq n+1 \land ac = (i-1)!\$
-- Transformación: \$(i, n, ac) \to (i+1, n, i \cdot ac)\$
+### Resumen de casos por función
 
-Por inducción sobre la iteración, se demuestra que al llegar a \$s_f\$, \$ac = n!\$.
+| Función | Casos | Descripción |
+|---------|-------|-------------|
+| `generarAsignaciones` | 7 | Caso base, tamaños 1/2/3/4, rangos válidos, longitudes correctas |
+| `asignacionOptima` | 6 | Ejemplos del enunciado, propiedades de la solución, preferencia por no-choques |
+| `choquesPar` | 6 | Sin solapamientos, igualdad con secuencial, choques cruzados, casos múltiples |
+
+### Descripción detallada de casos — `generarAsignaciones`
+
+| # | Entrada | Resultado esperado | Propiedad verificada |
+|---|---------|-------------------|----------------------|
+| 1 | `n=0, m=2` | `Vector(Vector())` — longitud 1 | Caso base |
+| 2 | `n=1, m=2` | Longitud 2 | Un curso, dos aulas |
+| 3 | `n=2, m=2` | Longitud 4 | $2^2$ asignaciones |
+| 4 | `n=3, m=2` | Longitud 8 | $2^3$ asignaciones |
+| 5 | `n=2, m=3` | Longitud 9 | $3^2$ asignaciones |
+| 6 | `n=3, m=2` | Valores en $\{0,1\}$ | Rango correcto |
+| 7 | `n=2, m=2` | Sin duplicados | `toSet.size == length` |
+
+### Descripción detallada de casos — `choquesPar`
+
+| # | Descripción | Resultado esperado |
+|---|-------------|-------------------|
+| 1 | Cursos sin solapamiento, misma aula | 0 choques |
+| 2 | `asig = Vector(0,0,1)` vs secuencial | Iguales, valor 1 |
+| 3 | `asig = Vector(0,1,0)` vs secuencial | Iguales, valor 0 |
+| 4 | Choque cruzado entre mitades | Igual a secuencial |
+| 5 | Cuatro cursos todos solapados misma aula | 6 choques |
+| 6 | Aulas distintas, sin solapamiento cruzado | 0 choques |
 
 ---
 
-#### Ejemplo: El máximo de una lista
+## Decisiones de Diseño
 
-```scala
-def maxIt(l: List[Int]): Int = {
-  def maxAux(max: Int, l: List[Int]): Int = {
-    if (l.isEmpty) max
-    else maxAux(math.max(max, l.head), l.tail)
-  }
-  maxAux(l.head, l.tail)
-}
-```
-
-- Estado \$s = (max, l)\$
-- Estado inicial \$s_0 = (a_1, \text{List}(a_2, \ldots, a_k))\$
-- Estado final: \$l = \text{List}()\$
-- Invariante: \$\text{Inv}(max, l) \equiv max = f(\text{prefijo})\$
-- Transformación: \$(max, l) \to (\text{math.max}(max, l.head), l.tail)\$
-
-Por inducción, al llegar al estado final, \$max = f(L)\$.
-
-**Conclusión**:
-
-$$
-P_f(L) == f(L)
-$$
+- Se utilizó **recursión** en lugar de ciclos iterativos para cumplir las restricciones funcionales del proyecto.
+- Se emplearon **funciones de alto orden** (`map`, `flatMap`, `minBy`) para mantener un estilo funcional idiomático en Scala.
+- La generación de asignaciones se implementó mediante **construcción recursiva de vectores**, garantizando cobertura completa del espacio de búsqueda.
+- La versión paralela de `choques` **divide el problema en dos mitades** para aprovechar concurrencia mediante `parallel`, sin alterar la corrección del resultado.
+- Los choques cruzados se calculan de forma **secuencial después de la barrera de sincronización**, ya que dependen de resultados de ambas mitades.
+- Se priorizó la **legibilidad y verificabilidad** del código sobre optimizaciones prematuras, facilitando la demostración formal de corrección.
