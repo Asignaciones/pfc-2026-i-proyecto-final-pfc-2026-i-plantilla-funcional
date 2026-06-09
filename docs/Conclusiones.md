@@ -1,6 +1,11 @@
 # Conclusiones
 
-**Integrantes:** [completar]
+## Integrantes del grupo
+
+- Adriana Milena Noscue Dagua
+- Sebastián Cucalón Astorquiza
+- Nicolle Camila Hoyos Puin
+- Santiago Torres Rojas
 
 ---
 
@@ -21,5 +26,3 @@ Presente aquí las conclusiones del proyecto. Como mínimo debe responder:
    el problema? ¿Qué cambiarían en su diseño si volvieran a empezar?
 
 ---
-
-[Completar con sus propias palabras]
