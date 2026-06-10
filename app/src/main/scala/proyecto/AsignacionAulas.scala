@@ -4,27 +4,15 @@ import scala.util.Random
 
 object AsignacionAulas {
 
-  // Un curso es (id, horaInicio, horaFin, numEstudiantes).
-  // Las horas son bloques de 30 min desde las 6:00 a.m. (p. ej. ini=4 → 8:00 a.m.).
-  type Curso = (String, Int, Int, Int)
-  type Cursos = Vector[Curso]
-
-  // Un aula es (id, capacidad).
-  type Aula = (String, Int)
-  type Aulas = Vector[Aula]
-
-  // Asignacion(i) = j significa que el curso i se dicta en el aula j; -1 = sin asignar.
+  type Curso      = (String, Int, Int, Int)
+  type Cursos     = Vector[Curso]
+  type Aula       = (String, Int)
+  type Aulas      = Vector[Aula]
   type Asignacion = Vector[Int]
-
-  // Matriz simétrica de distancias entre aulas.
   type Distancias = Vector[Vector[Int]]
+  type Pesos      = (Int, Int, Int, Int)
 
-  // Pesos: (w_CH, w_CF, w_DE, w_MV).
-  type Pesos = (Int, Int, Int, Int)
-
-  // ---------------------------------------------------------------------------
-  // Funciones de generación (ya implementadas — NO MODIFICAR)
-  // ---------------------------------------------------------------------------
+  // Generación (NO MODIFICAR)
 
   val random = new Random()
 
@@ -46,61 +34,176 @@ object AsignacionAulas {
       else v(j)(i))
   }
 
-  // ---------------------------------------------------------------------------
-  // Funciones de acceso (ya implementadas — NO MODIFICAR)
-  // ---------------------------------------------------------------------------
+  // Accesores (NO MODIFICAR)
 
   def idCurso(c: Curso): String = c._1
   def iniCurso(c: Curso): Int   = c._2
   def finCurso(c: Curso): Int   = c._3
   def estCurso(c: Curso): Int   = c._4
 
-  def idAula(a: Aula): String   = a._1
-  def capAula(a: Aula): Int     = a._2
-
-  // ---------------------------------------------------------------------------
-  // Funciones a implementar
-  // ---------------------------------------------------------------------------
-
-  /** Devuelve true sii los intervalos [ini1, fin1) y [ini2, fin2) se traslapan. */
-  def solapan(c1: Curso, c2: Curso): Boolean = ???
+  def idAula(a: Aula): String = a._1
+  def capAula(a: Aula): Int   = a._2
 
   /**
-   * Número de pares (i, j) con i < j tales que a(i) == a(j) >= 0
-   * y los cursos i y j se solapan.
+   * Determina si dos cursos se traslapan en el tiempo.
+   *
+   * Dos cursos se consideran solapados cuando existe al menos
+   * un intervalo de tiempo en común entre ellos.
+   *
+   * Esta función es la base para detectar choques de horario
+   * cuando dos cursos son asignados a la misma aula.
    */
-  def choques(cursos: Cursos, a: Asignacion): Int = ???
-
-  /** Cantidad de cursos cuya aula asignada tiene capacidad menor al número de estudiantes. */
-  def capacidadFallida(cursos: Cursos, aulas: Aulas, a: Asignacion): Int = ???
+  def solapan(c1: Curso, c2: Curso): Boolean =
+    iniCurso(c1) < finCurso(c2) && iniCurso(c2) < finCurso(c1)
 
   /**
-   * Suma de (cap(aula_i) - est(curso_i)) para los cursos asignados
-   * con capacidad suficiente.
+   * Calcula la cantidad total de choques de horario.
+   *
+   * Un choque ocurre cuando dos cursos:
+   * - Están asignados a la misma aula.
+   * - Tienen horarios que se traslapan.
+   *
+   * La función recorre todas las parejas posibles de cursos
+   * utilizando recursión para contar los choques encontrados.
    */
-  def desperdicio(cursos: Cursos, aulas: Aulas, a: Asignacion): Int = ???
+  def choques(cursos: Cursos, a: Asignacion): Int = {
+    val n = cursos.length
+    def choquesConI(i: Int, j: Int): Int = {
+      if (j >= n) 0
+      else {
+        val hayChoque = a(i) >= 0 && a(i) == a(j) && solapan(cursos(i), cursos(j))
+        (if (hayChoque) 1 else 0) + choquesConI(i, j + 1)
+      }
+    }
+    def recorre(i: Int): Int = {
+      if (i >= n - 1) 0
+      else choquesConI(i, i + 1) + recorre(i + 1)
+    }
+    recorre(0)
+  }
 
   /**
-   * Ordena los cursos asignados por hora de inicio y suma las distancias
-   * entre aulas de cursos consecutivos.
+   * Calcula cuántos cursos fueron asignados a aulas cuya capacidad
+   * es insuficiente para la cantidad de estudiantes inscritos.
+   *
+   * Cada vez que la capacidad del aula es menor que la cantidad
+   * de estudiantes del curso, se incrementa el contador.
+   */
+  def capacidadFallida(cursos: Cursos, aulas: Aulas, a: Asignacion): Int =
+    cursos.indices.foldLeft(0) { (acc, i) =>
+      if (a(i) >= 0 && capAula(aulas(a(i))) < estCurso(cursos(i))) acc + 1
+      else acc
+    }
+
+  /**
+   * Calcula el desperdicio total de capacidad.
+   *
+   * El desperdicio corresponde a los puestos vacíos que quedan
+   * cuando un aula tiene más capacidad que estudiantes.
+   *
+   * Se suma el exceso de capacidad de cada curso asignado.
+   */
+  def desperdicio(cursos: Cursos, aulas: Aulas, a: Asignacion): Int =
+    cursos.indices.foldLeft(0) { (acc, i) =>
+      if (a(i) >= 0) {
+        val diff = capAula(aulas(a(i))) - estCurso(cursos(i))
+        if (diff >= 0) acc + diff else acc
+      } else acc
+    }
+
+  /**
+   * Calcula el costo de movilidad entre aulas.
+   *
+   * Primero ordena los cursos según su hora de inicio.
+   * Luego suma las distancias recorridas entre las aulas
+   * de cursos consecutivos.
+   *
+   * Mientras mayor sea la distancia entre aulas,
+   * mayor será el costo de movilidad.
    */
   def movilidad(cursos: Cursos, aulas: Aulas, d: Distancias,
-                a: Asignacion): Int = ???
+                a: Asignacion): Int = {
+    val asignados = cursos.indices
+      .filter(i => a(i) >= 0)
+      .sortBy(i => iniCurso(cursos(i)))
 
-  /** Costo total: w_CH * CH + w_CF * CF + w_DE * DE + w_MV * MV. */
-  def costoAsignacion(cursos: Cursos, aulas: Aulas, d: Distancias,
-                      a: Asignacion, w: Pesos): Int = ???
+    def sumaDistancias(idx: Int, acc: Int): Int = {
+      if (idx >= asignados.length - 1) acc
+      else {
+        val aulaActual    = a(asignados(idx))
+        val aulaSiguiente = a(asignados(idx + 1))
+        sumaDistancias(idx + 1, acc + d(aulaActual)(aulaSiguiente))
+      }
+    }
+    sumaDistancias(0, 0)
+  }
 
   /**
-   * Genera todas las asignaciones completas posibles: vectores en {0,..,m-1}^n.
-   * El tamaño del resultado es m^n.
+   * Calcula el costo total de una asignación.
+   *
+   * El costo se obtiene combinando cuatro criterios:
+   * - Choques de horario.
+   * - Capacidad insuficiente.
+   * - Desperdicio de capacidad.
+   * - Movilidad entre aulas.
+   *
+   * Cada criterio se multiplica por un peso definido
+   * para reflejar su importancia dentro del problema.
    */
-  def generarAsignaciones(n: Int, m: Int): Vector[Asignacion] = ???
+  def costoAsignacion(cursos: Cursos, aulas: Aulas, d: Distancias,
+                      a: Asignacion, w: Pesos): Int = {
+    val ch = choques(cursos, a)
+    val cf = capacidadFallida(cursos, aulas, a)
+    val de = desperdicio(cursos, aulas, a)
+    val mv = movilidad(cursos, aulas, d, a)
+    w._1 * ch + w._2 * cf + w._3 * de + w._4 * mv
+  }
 
   /**
-   * Devuelve la asignación de mínimo costo y su costo.
-   * Usa generarAsignaciones para explorar el espacio.
+   * Genera todas las asignaciones posibles de aulas para los cursos.
+   *
+   * Utiliza recursión para construir todas las combinaciones.
+   *
+   * Cada posición del vector representa un curso y el valor
+   * almacenado corresponde al aula asignada.
+   *
+   * El número total de asignaciones generadas es m**n,
+   * donde n es la cantidad de cursos y m la cantidad de aulas.
+   */
+  def generarAsignaciones(n: Int, m: Int): Vector[Asignacion] = {
+    if (n == 0) Vector(Vector.empty[Int])
+    else {
+      val subAsignaciones = generarAsignaciones(n - 1, m)
+      (0 until m).toVector.flatMap { j =>
+        subAsignaciones.map(sub => j +: sub)
+      }
+    }
+  }
+
+  /**
+   * Busca la asignación con el menor costo posible.
+   *
+   * Primero genera todas las asignaciones candidatas.
+   * Después evalúa cada una utilizando la función de costo.
+   *
+   * Finalmente conserva la asignación que produzca
+   * el menor costo total y la devuelve junto con dicho costo.
+   *
+   * Esta función garantiza encontrar la solución óptima
+   * porque analiza todas las posibilidades existentes.
    */
   def asignacionOptima(cursos: Cursos, aulas: Aulas, d: Distancias,
-                       w: Pesos): (Asignacion, Int) = ???
+                       w: Pesos): (Asignacion, Int) = {
+    val candidatas = generarAsignaciones(cursos.length, aulas.length)
+    def buscarMinimo(idx: Int, mejorAsig: Asignacion, mejorCosto: Int): (Asignacion, Int) = {
+      if (idx >= candidatas.length) (mejorAsig, mejorCosto)
+      else {
+        val costo = costoAsignacion(cursos, aulas, d, candidatas(idx), w)
+        if (costo < mejorCosto) buscarMinimo(idx + 1, candidatas(idx), costo)
+        else                    buscarMinimo(idx + 1, mejorAsig, mejorCosto)
+      }
+    }
+    val primerCosto = costoAsignacion(cursos, aulas, d, candidatas(0), w)
+    buscarMinimo(1, candidatas(0), primerCosto)
+  }
 }
