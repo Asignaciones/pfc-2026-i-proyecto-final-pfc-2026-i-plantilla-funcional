@@ -1,78 +1,287 @@
 package proyecto
 
-import org.scalatest.funsuite.AnyFunSuite
 import org.junit.runner.RunWith
+import org.scalatest.funsuite.AnyFunSuite
 import org.scalatestplus.junit.JUnitRunner
-import AsignacionAulas._
 
 @RunWith(classOf[JUnitRunner])
 class AsignacionAulasTest extends AnyFunSuite {
 
-  // Ejemplo 1 del enunciado
-  val c1: Cursos    = Vector(("M01", 4, 8, 25), ("M02", 6, 10, 30), ("M03", 12, 16, 20))
-  val a1: Aulas     = Vector(("E101", 30), ("E102", 40))
-  val d1: Distancias = Vector(Vector(0, 3), Vector(3, 0))
-  val w: Pesos      = (1000, 100, 1, 2)
+  import AsignacionAulas._
 
-  // solapan
-  test("solapan: M01[4,8) y M02[6,10) se solapan") {
-    assert(solapan(("M01", 4, 8, 25), ("M02", 6, 10, 30)))
+  val cursos: Cursos = Vector(
+    ("C1", 0, 4, 30),
+    ("C2", 2, 6, 20),
+    ("C3", 5, 8, 15),
+    ("C4", 1, 3, 35)
+  )
+
+  val aulas: Aulas = Vector(
+    ("A1", 25),
+    ("A2", 40),
+    ("A3", 50)
+  )
+
+  val dist: Distancias = Vector(
+    Vector(0,5,10),
+    Vector(5,0,7),
+    Vector(10,7,0)
+  )
+
+  // =====================================
+  // SOLAPAN (5)
+  // =====================================
+
+  test("solapan 1") {
+    assert(solapan(cursos(0), cursos(1)))
   }
 
-  test("solapan: M01[4,8) y M03[12,16) no se solapan") {
-    assert(!solapan(("M01", 4, 8, 25), ("M03", 12, 16, 20)))
+  test("solapan 2") {
+    assert(solapan(cursos(0), cursos(3)))
   }
 
-  test("solapan: cursos adyacentes [0,4) y [4,8) no se solapan") {
-    assert(!solapan(("A", 0, 4, 10), ("B", 4, 8, 10)))
+  test("solapan 3") {
+    assert(solapan(cursos(1), cursos(2)))
   }
 
-  // choques
-  test("choques: asignacion [0,0,1] tiene 1 choque (M01 y M02 en E101)") {
-    assert(choques(c1, Vector(0, 0, 1)) == 1)
+  test("solapan 4") {
+    assert(!solapan(cursos(0), cursos(2)))
   }
 
-  test("choques: asignacion [0,1,0] no tiene choques") {
-    assert(choques(c1, Vector(0, 1, 0)) == 0)
+  test("solapan 5") {
+    val a = ("X",0,2,10)
+    val b = ("Y",2,4,10)
+    assert(!solapan(a,b))
   }
 
-  // capacidadFallida
-  test("capacidadFallida: asignacion [0,0,1] no falla capacidad") {
-    assert(capacidadFallida(c1, a1, Vector(0, 0, 1)) == 0)
+  // =====================================
+  // CHOQUES (5)
+  // =====================================
+
+  test("choques 1") {
+    assert(choques(cursos, Vector(0,1,2,1)) == 1)
   }
 
-  // desperdicio
-  test("desperdicio: asignacion [0,0,1] tiene desperdicio 25") {
-    // E101(30)-M01(25)=5, E101(30)-M02(30)=0, E102(40)-M03(20)=20 → 25
-    assert(desperdicio(c1, a1, Vector(0, 0, 1)) == 25)
+  test("choques 2") {
+    assert(choques(cursos, Vector(0,0,1,2)) == 1)
   }
 
-  test("desperdicio: asignacion [0,1,0] tiene desperdicio 25") {
-    // E101(30)-M01(25)=5, E102(40)-M02(30)=10, E101(30)-M03(20)=10 → 25
-    assert(desperdicio(c1, a1, Vector(0, 1, 0)) == 25)
+  test("choques 3") {
+    assert(choques(cursos, Vector(0,0,1,0)) == 3)
   }
 
-  // costoAsignacion
-  test("costoAsignacion: asignacion [0,0,1] cuesta 1031") {
-    assert(costoAsignacion(c1, a1, d1, Vector(0, 0, 1), w) == 1031)
+  test("choques 4") {
+    assert(choques(cursos, Vector(1,1,1,1)) == 4)
   }
 
-  test("costoAsignacion: asignacion [0,1,0] cuesta 37") {
-    assert(costoAsignacion(c1, a1, d1, Vector(0, 1, 0), w) == 37)
+  test("choques 5") {
+    assert(choques(cursos, Vector(-1,-1,-1,-1)) == 0)
   }
 
-  // generarAsignaciones
-  test("generarAsignaciones: 2 cursos y 2 aulas produce 4 asignaciones") {
-    assert(generarAsignaciones(2, 2).length == 4)
+  // =====================================
+  // CAPACIDAD FALLIDA (5)
+  // =====================================
+
+  test("capacidad 1") {
+    assert(capacidadFallida(cursos,aulas,Vector(2,2,2,2)) == 0)
   }
 
-  test("generarAsignaciones: 3 cursos y 3 aulas produce 27 asignaciones") {
-    assert(generarAsignaciones(3, 3).length == 27)
+  test("capacidad 2") {
+    assert(capacidadFallida(cursos,aulas,Vector(0,0,1,0)) == 2)
   }
 
-  // asignacionOptima
-  test("asignacionOptima: el costo de la optima no supera el de [0,1,0] (37)") {
-    val (_, costo) = asignacionOptima(c1, a1, d1, w)
-    assert(costo <= 37)
+  test("capacidad 3") {
+    assert(capacidadFallida(cursos,aulas,Vector(0,0,0,0)) == 2)
+  }
+
+  test("capacidad 4") {
+    assert(capacidadFallida(cursos,aulas,Vector(1,1,1,1)) == 0)
+  }
+
+  test("capacidad 5") {
+    assert(capacidadFallida(cursos,aulas,Vector(-1,-1,-1,-1)) == 0)
+  }
+
+  // =====================================
+  // DESPERDICIO (5)
+  // =====================================
+
+  test("desperdicio 1") {
+    assert(desperdicio(cursos,aulas,Vector(2,2,2,2)) == 100)
+  }
+
+  test("desperdicio 2") {
+    assert(desperdicio(cursos,aulas,Vector(1,1,2,1)) == 70)
+  }
+
+  test("desperdicio 3") {
+    assert(desperdicio(cursos,aulas,Vector(1,1,1,1)) == 60)
+  }
+
+  test("desperdicio 4") {
+    assert(desperdicio(cursos,aulas,Vector(0,0,0,0)) == 15)
+  }
+
+  test("desperdicio 5") {
+    assert(desperdicio(cursos,aulas,Vector(-1,-1,-1,-1)) == 0)
+  }
+
+  // =====================================
+  // MOVILIDAD (5)
+  // =====================================
+
+  test("movilidad 1") {
+    assert(movilidad(cursos,aulas,dist,Vector(0,1,2,1)) == 12)
+  }
+
+  test("movilidad 2") {
+    assert(movilidad(cursos,aulas,dist,Vector(1,1,1,1)) == 0)
+  }
+
+  test("movilidad 3") {
+    assert(movilidad(cursos,aulas,dist,Vector(0,-1,-1,-1)) == 0)
+  }
+
+  test("movilidad 4") {
+    assert(movilidad(cursos,aulas,dist,Vector(-1,-1,-1,-1)) == 0)
+  }
+
+  test("movilidad 5") {
+    assert(movilidad(cursos,aulas,dist,Vector(2,1,0,2)) >= 0)
+  }
+
+  // =====================================
+  // COSTO ASIGNACION (5)
+  // =====================================
+
+  test("costo 1") {
+    val asig = Vector(0,0,1,0)
+
+    val esperado =
+      10 * choques(cursos,asig) +
+        20 * capacidadFallida(cursos,aulas,asig) +
+        desperdicio(cursos,aulas,asig) +
+        movilidad(cursos,aulas,dist,asig)
+
+    assert(
+      costoAsignacion(
+        cursos,aulas,dist,
+        asig,(10,20,1,1)
+      ) == esperado
+    )
+  }
+
+  test("costo 2") {
+    assert(
+      costoAsignacion(
+        cursos,aulas,dist,
+        Vector(2,2,2,2),
+        (1,1,1,1)
+      ) >= 0
+    )
+  }
+
+  test("costo 3") {
+    assert(
+      costoAsignacion(
+        cursos,aulas,dist,
+        Vector(1,1,1,1),
+        (5,5,5,5)
+      ) >= 0
+    )
+  }
+
+  test("costo 4") {
+    assert(
+      costoAsignacion(
+        cursos,aulas,dist,
+        Vector(-1,-1,-1,-1),
+        (1,1,1,1)
+      ) == 0
+    )
+  }
+
+  test("costo 5") {
+    assert(
+      costoAsignacion(
+        cursos,aulas,dist,
+        Vector(0,1,2,1),
+        (10,10,10,10)
+      ) >= 0
+    )
+  }
+
+  // =====================================
+  // GENERAR ASIGNACIONES (5)
+  // =====================================
+
+  test("generar 1") {
+    assert(generarAsignaciones(0,3).size == 1)
+  }
+
+  test("generar 2") {
+    assert(generarAsignaciones(1,2).size == 2)
+  }
+
+  test("generar 3") {
+    assert(generarAsignaciones(2,2).size == 4)
+  }
+
+  test("generar 4") {
+    assert(generarAsignaciones(3,2).size == 8)
+  }
+
+  test("generar 5") {
+    assert(generarAsignaciones(2,3).size == 9)
+  }
+
+  // =====================================
+  // ASIGNACION OPTIMA (5)
+  // =====================================
+
+  test("optima 1") {
+    val (a,_) =
+      asignacionOptima(cursos,aulas,dist,(100,100,1,1))
+
+    assert(a.length == cursos.length)
+  }
+
+  test("optima 2") {
+    val (_,costo) =
+      asignacionOptima(cursos,aulas,dist,(100,100,1,1))
+
+    assert(costo >= 0)
+  }
+
+  test("optima 3") {
+
+    val costoArbitrario =
+      costoAsignacion(
+        cursos,aulas,dist,
+        Vector(0,0,0,0),
+        (100,100,1,1)
+      )
+
+    val (_,costoOptimo) =
+      asignacionOptima(
+        cursos,aulas,dist,
+        (100,100,1,1)
+      )
+
+    assert(costoOptimo <= costoArbitrario)
+  }
+
+  test("optima 4") {
+    val (_,costo) =
+      asignacionOptima(cursos,aulas,dist,(1,1,1,1))
+
+    assert(costo >= 0)
+  }
+
+  test("optima 5") {
+    val (_,costo) =
+      asignacionOptima(cursos,aulas,dist,(50,20,3,2))
+
+    assert(costo >= 0)
   }
 }
