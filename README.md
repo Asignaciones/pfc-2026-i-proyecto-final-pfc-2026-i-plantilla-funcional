@@ -1,3 +1,4 @@
+[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/XgbWPkKq)
 # Proyecto Final — Asignación Óptima de Aulas
 ## Fundamentos de Programación Funcional y Concurrente
 
@@ -9,15 +10,17 @@
 
 ## Integrantes del grupo
 
-| Nombre completo | Código | Correo institucional |
-|-----------------|--------|----------------------|
-| [Estudiante 1]  |        |                      |
-| [Estudiante 2]  |        |                      |
-| [Estudiante 3]  |        |                      |
+| Nombre completo                | Código  | Correo institucional                         |
+|--------------------------------|---------|----------------------------------------------|
+| Santiago Serrano Morales       | 2477006 | serrano.santiago@correounivalle.edu.co       |
+| Nicolas Cardona García         | 2477349 | nicolas.cardona.garcia@correounivalle.edu.co |
+| Samuel Estaban Peña Jaramillo  | 2477399 | samuel.pena@correounivalle.edu.co            |
+| Laura Sofía Echeverry González | 2477067 | echeverry.laura@correounivalle.edu.co        |
+
 
 **Obligatorio:** editar esta tabla con los datos reales de todos los integrantes.
 Si un integrante no aparece aquí, su nota individual será 0.0.
-
+Este es un mensaje de prueba con el fin de verificar si se pueden realizar los commits directamente
 ---
 
 ## Descripción
